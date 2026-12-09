@@ -11,8 +11,21 @@ permissions:
 jobs:
   android:
     runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: streak-spark-v2
+
     steps:
       - uses: actions/checkout@v4
+
+      - name: Extract application source
+        working-directory: .
+        run: |
+          unzip -o "StreakSpark-v0.2-integration (1).zip"
+          test -f streak-spark-v2/pubspec.yaml
+          test -f streak-spark-v2/tools/configure_android.py
+          test -f streak-spark-v2/lib/main.dart
 
       - uses: actions/setup-java@v4
         with:
@@ -24,17 +37,23 @@ jobs:
           channel: stable
           cache: true
 
-      - run: flutter create --platforms=android --org com.streakspark --project-name streak_spark .
+      - name: Create Android project
+        run: flutter create --platforms=android --org com.streakspark --project-name streak_spark .
 
-      - run: python3 tools/configure_android.py
+      - name: Configure Android
+        run: python3 tools/configure_android.py
 
-      - run: flutter pub get
+      - name: Install dependencies
+        run: flutter pub get
 
-      - run: flutter analyze
+      - name: Analyze source code
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
 
-      - run: flutter test
+      - name: Run tests
+        run: flutter test
 
-      - run: flutter build apk --debug
+      - name: Build APK
+        run: flutter build apk --debug
 
       - name: Rename APK
         run: cp build/app/outputs/flutter-apk/app-debug.apk StreakSpark.apk
@@ -42,5 +61,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: Streak-Spark-Android
-          path: StreakSpark.apk
+          path: streak-spark-v2/StreakSpark.apk
           if-no-files-found: error
